@@ -3,7 +3,7 @@
 import type { Page } from './page.js';
 import { Resource, type RequestOptions } from './resource.js';
 import type { Account, FeeQuote, ProviderStatus } from './extra-types.js';
-import type { AdvanceSubscriptionParams, ArchivePaymentLinkParams, ArchivePlanParams, CancelRefundParams, CancelSubscriptionParams, CheckoutSession, CreateBillingPortalSessionParams, CreateCheckoutSessionParams, CreateCustomerParams, CreateEmbedDomainParams, CreateFeeQuoteParams, CreatePaymentLinkParams, CreatePaymentParams, CreatePayoutParams, CreatePlanParams, CreateRefundParams, CreateSubscriptionParams, CreateTestEventParams, CreateWalletTransferParams, CreateWebhookEndpointParams, Customer, DeleteCustomerParams, DeleteEmbedDomainParams, DeletePaymentLinkParams, DeletePlanParams, DeleteWebhookEndpointParams, EmbedDomain, Event, ExpireCheckoutSessionParams, GetAccountParams, GetCheckoutSessionParams, GetCustomerParams, GetEmbedDomainParams, GetEventParams, GetInvoiceParams, GetPaymentLinkParams, GetPaymentParams, GetPayoutParams, GetPlanParams, GetProviderStatusParams, GetRefundParams, GetSubscriptionParams, GetWebhookEndpointParams, Invoice, ListCheckoutSessionsParams, ListCustomerPaymentMethodsParams, ListCustomersParams, ListEmbedDomainsParams, ListEventDeliveriesParams, ListEventsParams, ListInvoicesParams, ListPaymentLinkPaymentsParams, ListPaymentLinksParams, ListPaymentsParams, ListPayoutsParams, ListPlansParams, ListRefundsParams, ListRequestLogsParams, ListSubscriptionInvoicesParams, ListSubscriptionsParams, ListTestMobileMoneyNumbersParams, ListWalletTransfersParams, ListWalletsParams, ListWebhookEndpointsParams, PauseSubscriptionParams, PayInvoiceParams, Payment, PaymentLink, PaymentMethod, Payout, Plan, ReactivateSubscriptionParams, Refund, RemovePaymentMethodParams, RequestLog, ResendEventParams, RestorePlanParams, ResumeSubscriptionParams, RotateWebhookEndpointSecretParams, SendInvoiceParams, SetDefaultPaymentMethodParams, Subscription, TestMobileMoneyNumber, TestWebhookEndpointParams, UpdateCustomerParams, UpdatePaymentLinkParams, UpdatePlanParams, UpdateSubscriptionParams, UpdateWebhookEndpointParams, VerifyEmbedDomainParams, Wallet, WalletTransfer, WebhookDelivery, WebhookEndpoint } from './types.js';
+import type { AdvanceSubscriptionParams, ArchivePaymentLinkParams, ArchivePlanParams, CancelRefundParams, CancelSubscriptionParams, CheckoutSession, CreateBillingPortalSessionParams, CreateCheckoutSessionParams, CreateCustomerParams, CreateEmbedDomainParams, CreateFeeQuoteParams, CreatePaymentLinkParams, CreatePaymentParams, CreatePayoutBatchParams, CreatePayoutParams, CreatePlanParams, CreateRefundParams, CreateSubscriptionParams, CreateTestEventParams, CreateTopUpParams, CreateWalletTransferParams, CreateWebhookEndpointParams, Customer, DeleteCustomerParams, DeleteEmbedDomainParams, DeletePaymentLinkParams, DeletePlanParams, DeleteWebhookEndpointParams, DuplicatePaymentLinkParams, EmbedDomain, Event, ExpireCheckoutSessionParams, GetAccountParams, GetCheckoutSessionParams, GetCustomerParams, GetEmbedDomainParams, GetEventParams, GetInvoiceParams, GetPaymentLinkParams, GetPaymentParams, GetPayoutBatchParams, GetPayoutParams, GetPlanParams, GetProviderStatusParams, GetRefundParams, GetSubscriptionParams, GetTopUpParams, GetWebhookEndpointParams, Invoice, ListCheckoutSessionsParams, ListCustomerPaymentMethodsParams, ListCustomersParams, ListEmbedDomainsParams, ListEventDeliveriesParams, ListEventsParams, ListInvoicesParams, ListPaymentLinkPaymentsParams, ListPaymentLinksParams, ListPaymentsParams, ListPayoutsParams, ListPlansParams, ListRefundsParams, ListRequestLogsParams, ListSubscriptionInvoicesParams, ListSubscriptionsParams, ListTestMobileMoneyNumbersParams, ListTopUpsParams, ListWalletTransfersParams, ListWalletsParams, ListWebhookEndpointsParams, PauseSubscriptionParams, PayInvoiceParams, Payment, PaymentLink, PaymentMethod, Payout, PayoutBatch, Plan, ReactivateSubscriptionParams, Refund, RemovePaymentMethodParams, RequestLog, ResendEventParams, RestorePlanParams, ResumeSubscriptionParams, RotateWebhookEndpointSecretParams, SendInvoiceParams, SetDefaultPaymentMethodParams, Subscription, TestMobileMoneyNumber, TestWebhookEndpointParams, TopUp, UnarchivePaymentLinkParams, UpdateCustomerParams, UpdatePaymentLinkParams, UpdatePlanParams, UpdateSubscriptionParams, UpdateWebhookEndpointParams, VerifyEmbedDomainParams, Wallet, WalletTransfer, WebhookDelivery, WebhookEndpoint } from './types.js';
 
 export class AccountResource extends Resource {
   /** Lire le compte. GET /api/v1/account */
@@ -123,6 +123,35 @@ export class PayoutsResource extends Resource {
   }
 }
 
+export class TopUpsResource extends Resource {
+  /** Recharger le solde. POST /api/v1/top_ups */
+  create(params: CreateTopUpParams, options: RequestOptions = {}): Promise<TopUp> {
+    return this.requestObject<TopUp>('POST', `top_ups`, params, options);
+  }
+
+  /** Lister les rechargements. GET /api/v1/top_ups */
+  list(params: ListTopUpsParams = {}): Promise<Page<TopUp>> {
+    return this.requestList<TopUp>(`top_ups`, params);
+  }
+
+  /** Lire un rechargement. GET /api/v1/top_ups/{id} */
+  retrieve(id: string, params: GetTopUpParams = {}): Promise<TopUp> {
+    return this.requestObject<TopUp>('GET', `top_ups/${encodeURIComponent(id)}`, params);
+  }
+}
+
+export class PayoutBatchesResource extends Resource {
+  /** Demander des retraits en lot. POST /api/v1/payout_batches */
+  create(params: CreatePayoutBatchParams, options: RequestOptions = {}): Promise<PayoutBatch> {
+    return this.requestObject<PayoutBatch>('POST', `payout_batches`, params, options);
+  }
+
+  /** Lire un lot de retraits. GET /api/v1/payout_batches/{id} */
+  retrieve(id: string, params: GetPayoutBatchParams = {}): Promise<PayoutBatch> {
+    return this.requestObject<PayoutBatch>('GET', `payout_batches/${encodeURIComponent(id)}`, params);
+  }
+}
+
 export class PaymentLinksResource extends Resource {
   /** Créer un lien. POST /api/v1/payment_links */
   create(params: CreatePaymentLinkParams, options: RequestOptions = {}): Promise<PaymentLink> {
@@ -157,6 +186,16 @@ export class PaymentLinksResource extends Resource {
   /** Paiements d'un lien. GET /api/v1/payment_links/{id}/payments */
   payments(id: string, params: ListPaymentLinkPaymentsParams = {}): Promise<Page<Payment>> {
     return this.requestList<Payment>(`payment_links/${encodeURIComponent(id)}/payments`, params);
+  }
+
+  /** Désarchiver un lien. POST /api/v1/payment_links/{id}/unarchive */
+  unarchive(id: string, params: UnarchivePaymentLinkParams = {}, options: RequestOptions = {}): Promise<PaymentLink> {
+    return this.requestObject<PaymentLink>('POST', `payment_links/${encodeURIComponent(id)}/unarchive`, params, options);
+  }
+
+  /** Dupliquer un lien. POST /api/v1/payment_links/{id}/duplicate */
+  duplicate(id: string, params: DuplicatePaymentLinkParams = {}, options: RequestOptions = {}): Promise<PaymentLink> {
+    return this.requestObject<PaymentLink>('POST', `payment_links/${encodeURIComponent(id)}/duplicate`, params, options);
   }
 }
 

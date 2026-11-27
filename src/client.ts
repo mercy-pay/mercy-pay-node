@@ -9,12 +9,14 @@ import {
   FeesResource,
   InvoicesResource,
   PaymentLinksResource,
+  PayoutBatchesResource,
   PayoutsResource,
   PlansResource,
   ProviderStatusResource,
   RefundsResource,
   RequestLogsResource,
   SubscriptionsResource,
+  TopUpsResource,
   WalletTransfersResource,
   WalletsResource,
   WebhookEndpointsResource,
@@ -61,12 +63,14 @@ export class MercyPay {
   readonly paymentLinks = new PaymentLinksResource(this);
   readonly payments = new Payments(this);
   readonly payouts = new PayoutsResource(this);
+  readonly payoutBatches = new PayoutBatchesResource(this);
   readonly plans = new PlansResource(this);
   readonly providerStatus = new ProviderStatusResource(this);
   readonly refunds = new RefundsResource(this);
   readonly requestLogs = new RequestLogsResource(this);
   readonly subscriptions = new SubscriptionsResource(this);
   readonly testHelpers = new TestHelpers(this);
+  readonly topUps = new TopUpsResource(this);
   readonly wallets = new WalletsResource(this);
   readonly walletTransfers = new WalletTransfersResource(this);
   readonly webhookEndpoints = new WebhookEndpointsResource(this);

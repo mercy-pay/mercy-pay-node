@@ -88,6 +88,8 @@ export interface CheckoutSession {
   cancel_url: string | null;
   /** Moyens proposés sur la page de paiement. `null` : tous les moyens ouverts. */
   payment_method_types: Array<"mobile_money" | "card"> | null;
+  /** Le moyen sur lequel la page s'ouvre, s'il a été choisi à la création. */
+  preferred_payment_method: "mobile_money" | "card" | null;
   /** Pays mobile money proposés. `null` : tous les pays ouverts. */
   allowed_countries: string[] | null;
   /** Voir [Sessions de paiement](/payments/checkout-sessions#cycle-de-vie). */
@@ -140,7 +142,7 @@ export interface Payout {
   created: string | null;
   /** Montant demandé, débité en totalité de votre solde. */
   amount: number;
-  /** Commission Mercy Pay retenue, 2 % de `amount`. */
+  /** Commission Mercy Pay retenue, au taux de retrait de l'opérateur du bénéficiaire. */
   fee_amount: number;
   /** Montant réellement envoyé (`amount` moins `fee_amount`). */
   net_amount: number;
@@ -159,6 +161,10 @@ export interface Payout {
   failure_reason: string | null;
   /** Vos données libres. Voir [Metadata](/developers/metadata). */
   metadata: Record<string, unknown> | null;
+  client_reference: string | null;
+  sender: { name: string | null; country: string | null } | null;
+  recipient: { name: string } | null;
+  purpose: string | null;
   [field: string]: unknown;
 }
 
@@ -242,6 +248,8 @@ export interface PaymentLink {
   after_payment_message: string | null;
   /** `false` : le lien n'accepte plus de paiement */
   is_active: boolean;
+  /** Où en est le lien pour un payeur qui l'ouvre maintenant : `active` (payable), `inactive` (en pause), `expired`, `sold_out` (toutes les places prises), `archived`, `unavailable` (la boutique ne peut pas encaisser ou la formule est archivée). Seul `active` se paie. */
+  state: "active" | "inactive" | "expired" | "sold_out" | "archived" | "unavailable";
   /** Plafond de `uses_count`. Une session en cours réserve une place jusqu'à son expiration. */
   max_uses: number | null;
   /** Paiements réussis, ou inscriptions pour un lien `recurring` */
@@ -455,7 +463,7 @@ export interface Event {
   livemode: boolean;
   created: string;
   /** Type de l'événement. Voir la liste commentée dans Événements. */
-  type: "payment.succeeded" | "payment.failed" | "payment.refunded" | "payment.disputed" | "payment.dispute_closed" | "refund.succeeded" | "refund.failed" | "refund.canceled" | "payout.paid" | "payout.failed" | "payout.canceled" | "subscription.created" | "subscription.updated" | "subscription.past_due" | "subscription.unpaid" | "subscription.paused" | "subscription.resumed" | "subscription.canceled" | "invoice.created" | "invoice.upcoming" | "invoice.paid" | "invoice.canceled" | "invoice.payment_failed" | "checkout_session.completed" | "provider_status.changed" | "account.updated";
+  type: "payment.succeeded" | "payment.failed" | "payment.refunded" | "payment.disputed" | "payment.dispute_closed" | "refund.succeeded" | "refund.failed" | "refund.canceled" | "payout.created" | "payout.processing" | "payout.paid" | "payout.failed" | "payout.canceled" | "subscription.created" | "subscription.updated" | "subscription.past_due" | "subscription.unpaid" | "subscription.paused" | "subscription.resumed" | "subscription.canceled" | "invoice.created" | "invoice.upcoming" | "invoice.paid" | "invoice.canceled" | "invoice.payment_failed" | "checkout_session.completed" | "provider_status.changed" | "account.updated";
   /** L'objet concerné, tel qu'envoyé dans le webhook */
   data: Record<string, unknown>;
   [field: string]: unknown;
@@ -469,7 +477,7 @@ export interface WebhookEndpoint {
   created: string;
   url: string;
   /** Types d'événements envoyés à cet endpoint */
-  events: Array<"payment.succeeded" | "payment.failed" | "payment.refunded" | "payment.disputed" | "payment.dispute_closed" | "refund.succeeded" | "refund.failed" | "refund.canceled" | "payout.paid" | "payout.failed" | "payout.canceled" | "subscription.created" | "subscription.updated" | "subscription.past_due" | "subscription.unpaid" | "subscription.paused" | "subscription.resumed" | "subscription.canceled" | "invoice.created" | "invoice.upcoming" | "invoice.paid" | "invoice.canceled" | "invoice.payment_failed" | "checkout_session.completed" | "provider_status.changed" | "account.updated">;
+  events: Array<"payment.succeeded" | "payment.failed" | "payment.refunded" | "payment.disputed" | "payment.dispute_closed" | "refund.succeeded" | "refund.failed" | "refund.canceled" | "payout.created" | "payout.processing" | "payout.paid" | "payout.failed" | "payout.canceled" | "subscription.created" | "subscription.updated" | "subscription.past_due" | "subscription.unpaid" | "subscription.paused" | "subscription.resumed" | "subscription.canceled" | "invoice.created" | "invoice.upcoming" | "invoice.paid" | "invoice.canceled" | "invoice.payment_failed" | "checkout_session.completed" | "provider_status.changed" | "account.updated">;
   /** `null` : reçoit les événements sandbox et live */
   environment: "sandbox" | "live" | null;
   status: "enabled" | "disabled";
@@ -602,6 +610,57 @@ export interface TestMobileMoneyNumber {
   [field: string]: unknown;
 }
 
+export interface TopUp {
+  /** Identifiant du rechargement (`tu_…`) */
+  id: string;
+  object: "top_up";
+  livemode: boolean;
+  created: string;
+  /** Le montant à payer, en unités mineures */
+  amount: number;
+  /** La devise du pays choisi */
+  currency: string;
+  /** Code ISO 3 du pays choisi, par exemple `CMR` */
+  country: string;
+  /** L'opérateur dont le solde est rechargé par carte, par exemple `ORANGE_CMR` */
+  provider: string;
+  /** `pending` tant que la page de paiement est ouverte, `expired` si elle n'a pas été payée à temps */
+  status: "pending" | "succeeded" | "expired";
+  /** La page de paiement, tant que le rechargement est à payer */
+  url: string | null;
+  /** Fin de validité de la page de paiement (timestamp Unix) */
+  expires_at: number | null;
+  paid_with: "card" | "mobile_money" | null;
+  /** Ce qui a été crédité, commission déduite */
+  credited_amount: number | null;
+  /** La devise du solde crédité. Différente de `currency` quand un paiement mobile money vient d'un pays d'une autre devise */
+  credited_currency: string | null;
+  /** Le solde crédité (`wal_…`) */
+  wallet: string | null;
+  /** Date du crédit (timestamp Unix) */
+  credited_at: number | null;
+  [field: string]: unknown;
+}
+
+export interface PayoutBatch {
+  /** Identifiant du lot (`pob_…`) */
+  id: string;
+  object: "payout_batch";
+  livemode: boolean;
+  created: string;
+  /** `completed` une fois chaque ligne traitée */
+  status: "processing" | "completed";
+  total_count: number;
+  /** Les lignes devenues un retrait */
+  succeeded_count: number;
+  /** Les lignes refusées */
+  failed_count: number;
+  /** Fin du traitement (timestamp Unix) */
+  completed_at: number | null;
+  lines: Array<{ line: number; client_reference: string; status: "pending" | "created" | "failed"; payout: Payout | null; error: { code: string; message: string } | null }>;
+  [field: string]: unknown;
+}
+
 // Ce que chaque opération accepte.
 
 export interface GetAccountParams {
@@ -615,6 +674,8 @@ export interface CreateFeeQuoteParams {
   payment_method: "mobile_money" | "card";
   /** Pays mobile money du client. Le montant est alors converti dans sa devise si besoin. Interdit pour une carte. */
   country?: CountryCode;
+  /** Opérateur mobile money du client (code, par exemple `MTN_MOMO_CMR`). Chaque opérateur a son propre taux. Sans lui, le devis prend l'opérateur le plus cher du pays : le paiement réel ne coûte jamais plus. Interdit pour une carte. */
+  provider?: MobileMoneyProvider;
 }
 
 export interface GetProviderStatusParams {
@@ -639,6 +700,8 @@ export interface CreateCheckoutSessionParams {
   cancel_url?: string;
   /** Ne proposer que ces moyens. Par exemple `["mobile_money"]` si vous encaissez déjà la carte ailleurs. Absent : tous les moyens ouverts. */
   payment_method_types?: Array<"mobile_money" | "card">;
+  /** Le moyen sur lequel la page s'ouvre. Votre client peut toujours passer à un autre moyen proposé. Doit faire partie de `payment_method_types` quand vous l'envoyez. Absent : mobile money d'abord. */
+  preferred_payment_method?: "mobile_money" | "card";
   /** Ne proposer que ces pays mobile money (codes à 3 lettres, pays ouverts uniquement). Absent : tous les pays ouverts. */
   allowed_countries?: CountryCode[];
   /** `hosted` (par défaut) : vous envoyez le client sur `checkout_url`. `embedded` : le formulaire de paiement s'affiche dans votre propre page, avec le `client_secret` renvoyé. Voir [Paiement intégré](/payments/embedded). */
@@ -735,8 +798,10 @@ export interface ListWalletTransfersParams {
 export interface CreateWalletTransferParams {
   /** Le solde à débiter (`wal_…`), voir [Lister les soldes](/api/wallets/list) */
   from_wallet: string;
-  /** Le solde à créditer (`wal_…`) */
-  to_wallet: string;
+  /** Le solde à créditer (`wal_…`). Donnez `to_wallet` ou `to_provider`, pas les deux. */
+  to_wallet?: string;
+  /** Un opérateur du même pays que le solde débité, par exemple `ORANGE_CMR`. Son solde est ouvert s'il n'existe pas encore. Donnez `to_wallet` ou `to_provider`, pas les deux. */
+  to_provider?: string;
   /** En unités mineures */
   amount: number;
 }
@@ -752,6 +817,14 @@ export interface CreatePayoutParams {
   destination?: { type: "mobile_money"; country: string; provider: string; phone: string };
   /** Vos données libres (jusqu'à 50 clés, valeurs de 500 caractères au plus), renvoyées dans les réponses et les webhooks. Par exemple votre numéro de commande. */
   metadata?: Record<string, unknown>;
+  /** Votre référence du transfert (lettres, chiffres, `._:/-`). Unique par compte et par environnement : une deuxième demande avec la même référence répond `409` avec l'identifiant du retrait déjà créé, même après l'expiration de la clé d'idempotence. Obligatoire pour un partenaire de transfert. */
+  client_reference?: string;
+  /** La personne qui a envoyé l'argent. Obligatoire pour un partenaire de transfert. */
+  sender?: { name: string; country: string };
+  /** La personne qui reçoit l'argent. */
+  recipient?: { name: string };
+  /** L'objet du transfert, par exemple « Soutien familial ». Obligatoire pour un partenaire de transfert. */
+  purpose?: string;
 }
 
 export interface ListPayoutsParams {
@@ -778,6 +851,8 @@ export interface GetPayoutParams {
 export interface CreatePaymentLinkParams {
   /** Titre affiché au client */
   title: string;
+  /** L'adresse du lien (`/payer/robe-wax-bleue`) : 3 à 60 caractères, lettres minuscules sans accent, chiffres et tirets. Sans elle, une adresse courte est choisie. Modifiable tant que le lien n'a reçu aucun paiement ; l'ancienne adresse continue de mener au lien. */
+  slug?: string;
   /** Description */
   description?: string;
   /** Sans valeur : `fixed` si `amount` est fourni, sinon `flexible`. */
@@ -840,6 +915,8 @@ export interface GetPaymentLinkParams {
 export interface UpdatePaymentLinkParams {
   /** Titre affiché au client */
   title?: string;
+  /** L'adresse du lien (`/payer/robe-wax-bleue`) : 3 à 60 caractères, lettres minuscules sans accent, chiffres et tirets. Sans elle, une adresse courte est choisie. Modifiable tant que le lien n'a reçu aucun paiement ; l'ancienne adresse continue de mener au lien. */
+  slug?: string;
   /** Description */
   description?: string;
   /** Sans valeur : `fixed` si `amount` est fourni, sinon `flexible`. */
@@ -878,6 +955,12 @@ export interface DeletePaymentLinkParams {
 }
 
 export interface ArchivePaymentLinkParams {
+}
+
+export interface UnarchivePaymentLinkParams {
+}
+
+export interface DuplicatePaymentLinkParams {
 }
 
 export interface ListPaymentLinkPaymentsParams {
@@ -1239,7 +1322,7 @@ export interface ListRequestLogsParams {
 
 export interface CreateTestEventParams {
   /** Le type d'événement à déclencher. */
-  type: "payment.succeeded" | "payment.failed" | "payment.refunded" | "payment.disputed" | "payment.dispute_closed" | "refund.succeeded" | "refund.failed" | "refund.canceled" | "payout.paid" | "payout.failed" | "payout.canceled" | "subscription.created" | "subscription.updated" | "subscription.past_due" | "subscription.unpaid" | "subscription.paused" | "subscription.resumed" | "subscription.canceled" | "invoice.created" | "invoice.upcoming" | "invoice.paid" | "invoice.canceled" | "invoice.payment_failed" | "checkout_session.completed" | "provider_status.changed" | "account.updated";
+  type: "payment.succeeded" | "payment.failed" | "payment.refunded" | "payment.disputed" | "payment.dispute_closed" | "refund.succeeded" | "refund.failed" | "refund.canceled" | "payout.created" | "payout.processing" | "payout.paid" | "payout.failed" | "payout.canceled" | "subscription.created" | "subscription.updated" | "subscription.past_due" | "subscription.unpaid" | "subscription.paused" | "subscription.resumed" | "subscription.canceled" | "invoice.created" | "invoice.upcoming" | "invoice.paid" | "invoice.canceled" | "invoice.payment_failed" | "checkout_session.completed" | "provider_status.changed" | "account.updated";
 }
 
 export interface CreateRefundParams {
@@ -1266,4 +1349,35 @@ export interface ListTestMobileMoneyNumbersParams {
   country?: CountryCode;
   /** Un seul opérateur, par exemple `MTN_MOMO_CMR` */
   provider?: MobileMoneyProvider;
+}
+
+export interface ListTopUpsParams {
+  /** Nombre d'objets. Voir [Pagination](/developers/pagination) */
+  limit?: number;
+  /** Le `next_cursor` de la page précédente */
+  starting_after?: string;
+  /** Un id, pour la page qui le précède */
+  ending_before?: string;
+  created?: { gte?: string; lte?: string };
+}
+
+export interface CreateTopUpParams {
+  /** Code ISO 3 du pays, par exemple `CMR` */
+  country: CountryCode;
+  /** Un opérateur de ce pays, par exemple `ORANGE_CMR` */
+  provider: MobileMoneyProvider;
+  /** Le montant à payer, en unités mineures, dans la devise du pays */
+  amount: number;
+  /** L'adresse `https` où revenir après le paiement */
+  return_url?: string;
+}
+
+export interface GetTopUpParams {
+}
+
+export interface CreatePayoutBatchParams {
+  payouts: Record<string, unknown>[];
+}
+
+export interface GetPayoutBatchParams {
 }

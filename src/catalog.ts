@@ -206,6 +206,6 @@ export type MobileMoneyProvider = "MTN_MOMO_CMR" | "ORANGE_CMR" | "MTN_MOMO_COG"
 export type CountryCode = "CMR" | "COG" | "GAB" | "BEN" | "CIV" | "SEN" | "COD" | "RWA" | "SLE" | "UGA" | "ZMB" | "KEN" | "MOZ" | (string & {});
 
 /** Every webhook event type. */
-export const EVENT_TYPES = ["payment.succeeded", "payment.failed", "payment.refunded", "payment.disputed", "payment.dispute_closed", "refund.succeeded", "refund.failed", "refund.canceled", "payout.paid", "payout.failed", "payout.canceled", "subscription.created", "subscription.updated", "subscription.past_due", "subscription.unpaid", "subscription.paused", "subscription.resumed", "subscription.canceled", "invoice.created", "invoice.upcoming", "invoice.paid", "invoice.canceled", "invoice.payment_failed", "checkout_session.completed", "provider_status.changed", "account.updated"] as const;
+export const EVENT_TYPES = ["payment.succeeded", "payment.failed", "payment.refunded", "payment.disputed", "payment.dispute_closed", "refund.succeeded", "refund.failed", "refund.canceled", "payout.created", "payout.processing", "payout.paid", "payout.failed", "payout.canceled", "subscription.created", "subscription.updated", "subscription.past_due", "subscription.unpaid", "subscription.paused", "subscription.resumed", "subscription.canceled", "invoice.created", "invoice.upcoming", "invoice.paid", "invoice.canceled", "invoice.payment_failed", "checkout_session.completed", "provider_status.changed", "account.updated"] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];

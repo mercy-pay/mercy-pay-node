@@ -10,7 +10,9 @@ const operations = new Map<string, Operation>(
 );
 
 const property = (service: string): string => {
-  const name = ['Account', 'ProviderStatus', 'BillingPortal'].includes(service) ? service : `${service}s`;
+  const name = ['Account', 'ProviderStatus', 'BillingPortal'].includes(service)
+    ? service
+    : `${service}${/(ch|sh|s|x)$/.test(service) ? 'es' : 's'}`;
   return name[0]!.toLowerCase() + name.slice(1);
 };
 

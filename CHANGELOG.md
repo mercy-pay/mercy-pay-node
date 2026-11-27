@@ -1,5 +1,12 @@
 # Journal des changements
 
+## Non publié
+
+- Nouveau : `topUps` (recharger le solde d'un partenaire de transfert) et `payoutBatches` (jusqu'à 100 retraits en un appel).
+- Nouveau : `client_reference`, `sender`, `recipient` et `purpose` sur les retraits, `to_provider` sur les virements entre soldes.
+- Nouveau : `paymentLinks.duplicate()` et `paymentLinks.unarchive()` sur les liens de paiement.
+- Nouveaux événements : `payout.created` et `payout.processing`.
+
 ## 0.3.0 (18 novembre 2026)
 
 - Paramètres typés pour chaque méthode, générés depuis la référence de l'API. Un champ obligatoire oublié ou une valeur inconnue est signalé à la compilation. **À vérifier** : du code qui passait un objet incomplet peut ne plus compiler.
