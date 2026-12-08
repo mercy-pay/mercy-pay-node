@@ -3,12 +3,16 @@
 import type { CountryCode, MobileMoneyProvider } from './catalog.js';
 
 export interface NextAction {
-  /** `card_payment` : la carte doit encore être saisie et confirmée par votre client, ce que fait le [paiement intégré](/payments/embedded). `redirect` : envoyer le client sur `redirect_url`. */
-  type: "card_payment" | "redirect";
+  /** `card_payment` : la carte doit encore être saisie et confirmée par votre client, ce que fait le [paiement intégré](/payments/embedded). `redirect` : envoyer le client sur `redirect_url`. `wallet_approval` : le client valide dans son application Mercy Wallet, depuis `approval_url`. */
+  type: "card_payment" | "redirect" | "wallet_approval";
   /** `card_payment` : secret de confirmation de la carte, lié au réseau carte. Préférez le [paiement intégré](/payments/embedded), qui s'en charge pour vous. */
   client_secret: string;
   /** `redirect` : page hébergée où le client termine. */
   redirect_url: string;
+  /** `wallet_approval` : lien de validation. Ouvrez-le sur un téléphone, ou montrez-le en QR code sur un ordinateur. Il ouvre l'application Mercy Wallet, ou le site si elle n'est pas installée. */
+  approval_url: string;
+  /** `wallet_approval` : fin de la demande, 15 minutes après sa création. Passé ce délai, le paiement échoue et rien n'est débité. */
+  expires_at: string;
   [field: string]: unknown;
 }
 
@@ -37,7 +41,7 @@ export interface Payment {
   /** Devise réellement encaissée. En mobile money, celle de l'opérateur, après conversion si besoin. */
   currency: string;
   /** Canal de paiement */
-  payment_method: "mobile_money" | "card";
+  payment_method: "mobile_money" | "card" | "mercy_wallet";
   /** Pays de l'opérateur, `null` pour une carte. */
   mobile_money_country: string | null;
   /** Opérateur, `null` pour une carte. */
@@ -87,9 +91,9 @@ export interface CheckoutSession {
   /** Retour si le client abandonne */
   cancel_url: string | null;
   /** Moyens proposés sur la page de paiement. `null` : tous les moyens ouverts. */
-  payment_method_types: Array<"mobile_money" | "card"> | null;
+  payment_method_types: Array<"mobile_money" | "card" | "mercy_wallet"> | null;
   /** Le moyen sur lequel la page s'ouvre, s'il a été choisi à la création. */
-  preferred_payment_method: "mobile_money" | "card" | null;
+  preferred_payment_method: "mobile_money" | "card" | "mercy_wallet" | null;
   /** Pays mobile money proposés. `null` : tous les pays ouverts. */
   allowed_countries: string[] | null;
   /** Voir [Sessions de paiement](/payments/checkout-sessions#cycle-de-vie). */
@@ -316,7 +320,7 @@ export interface Subscription {
   /** Plan appliqué à la prochaine échéance (`plan_…`), `null` sinon */
   pending_plan: string | null;
   /** Moyen choisi à l'inscription */
-  payment_method: "card" | "mobile_money";
+  payment_method: "card" | "mobile_money" | "mercy_wallet";
   /** Client (`cus_…`). Avec `expand[]=customer`, le client complet */
   customer: string | null;
   /** Nom du client */
@@ -366,7 +370,7 @@ export interface PaymentMethod {
   /** Date de création, ISO 8601 */
   created: string | null;
   /** Type */
-  type: "card" | "mobile_money";
+  type: "card" | "mobile_money" | "mercy_wallet";
   /** Libellé lisible, par exemple `Visa •• 4242` */
   label: string;
   /** Carte : marque */
@@ -671,7 +675,7 @@ export interface CreateFeeQuoteParams {
   amount: number;
   /** Devise du prix */
   currency: string;
-  payment_method: "mobile_money" | "card";
+  payment_method: "mobile_money" | "card" | "mercy_wallet";
   /** Pays mobile money du client. Le montant est alors converti dans sa devise si besoin. Interdit pour une carte. */
   country?: CountryCode;
   /** Opérateur mobile money du client (code, par exemple `MTN_MOMO_CMR`). Chaque opérateur a son propre taux. Sans lui, le devis prend l'opérateur le plus cher du pays : le paiement réel ne coûte jamais plus. Interdit pour une carte. */
@@ -699,9 +703,9 @@ export interface CreateCheckoutSessionParams {
   /** Retour si le client abandonne `{CHECKOUT_SESSION_ID}` y est remplacé par l'identifiant de la session (`cs_…`) au retour du client. */
   cancel_url?: string;
   /** Ne proposer que ces moyens. Par exemple `["mobile_money"]` si vous encaissez déjà la carte ailleurs. Absent : tous les moyens ouverts. */
-  payment_method_types?: Array<"mobile_money" | "card">;
+  payment_method_types?: Array<"mobile_money" | "card" | "mercy_wallet">;
   /** Le moyen sur lequel la page s'ouvre. Votre client peut toujours passer à un autre moyen proposé. Doit faire partie de `payment_method_types` quand vous l'envoyez. Absent : mobile money d'abord. */
-  preferred_payment_method?: "mobile_money" | "card";
+  preferred_payment_method?: "mobile_money" | "card" | "mercy_wallet";
   /** Ne proposer que ces pays mobile money (codes à 3 lettres, pays ouverts uniquement). Absent : tous les pays ouverts. */
   allowed_countries?: CountryCode[];
   /** `hosted` (par défaut) : vous envoyez le client sur `checkout_url`. `embedded` : le formulaire de paiement s'affiche dans votre propre page, avec le `client_secret` renvoyé. Voir [Paiement intégré](/payments/embedded). */
@@ -735,12 +739,12 @@ export interface CreatePaymentParams {
   /** Code devise ISO 4217 de 3 lettres, par exemple `XAF`. En mobile money, convertie vers la devise de l'opérateur si besoin. */
   currency: string;
   /** Canal, `mobile_money` par défaut */
-  payment_method?: "mobile_money" | "card";
+  payment_method?: "mobile_money" | "card" | "mercy_wallet";
   /** Obligatoire en mobile money. Pays ISO 3166-1 alpha-3, par exemple `CMR`. */
   country?: CountryCode;
   /** Obligatoire en mobile money. Code opérateur, par exemple `MTN_MOMO_CMR`. Voir [Pays et opérateurs](/payments/overview#pays-et-operateurs). */
   provider?: MobileMoneyProvider;
-  /** Obligatoire en mobile money. Numéro avec indicatif, par exemple `237680000000`. Les espaces et le `+` sont retirés, un numéro local est complété avec l'indicatif du pays. */
+  /** Obligatoire en mobile money. Numéro avec indicatif, par exemple `237680000000`. Les espaces et le `+` sont retirés, un numéro local est complété avec l'indicatif du pays. Avec `mercy_wallet`, facultatif : la demande part sur le compte Mercy Wallet de ce numéro. */
   phone?: string;
   /** Nom du payeur */
   payer_name?: string;
