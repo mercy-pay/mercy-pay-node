@@ -25,7 +25,7 @@ import {
 import { CheckoutSessions, Payments, TestHelpers } from './extras.js';
 import { webhooks } from './webhooks.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export interface MercyPayOptions {
   /** https://mercy-pay.com by default. */
