@@ -138,7 +138,10 @@ for o in ops:
     classes.setdefault(o['service'], []).append(o)
 
 def plural(service):
-    return service if service in ('Account', 'ProviderStatus', 'BillingPortal') else service + 's'
+    if service in ('Account', 'ProviderStatus', 'BillingPortal'):
+        return service
+    # PayoutBatch -> PayoutBatches, as English writes it.
+    return service + ('es' if service.endswith(('ch', 'sh', 's', 'x')) else 's')
 
 def camel(s):
     return s[0].lower() + s[1:]
